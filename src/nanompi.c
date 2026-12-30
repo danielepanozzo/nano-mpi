@@ -261,10 +261,12 @@ static int group_alloc(int size, const int *world_ranks)
    return h;
 }
 
-/* User-defined reduction ops, from MPI_Op_create. */
+/* User-defined reduction ops, from MPI_Op_create. The ranks share one table, and
+   a library may create an op on every rank at once (hypre's coarse solver does),
+   so the bound has to be far above the number of ranks. */
 typedef void (*nmpi_user_fn)(void *, void *, int *, MPI_Datatype *);
 #define NMPI_FIRST_USER_OP 32   /* predefined ops occupy 1..13 */
-#define NMPI_MAX_OPS       128
+#define NMPI_MAX_OPS       4096
 typedef struct { int used; nmpi_user_fn fn; } nmpi_op;
 static nmpi_op         g_op[NMPI_MAX_OPS];
 static nmpi_mutex_t g_op_mtx = NMPI_MUTEX_INIT;
