@@ -219,6 +219,24 @@ static int rank_main(int argc, char **argv, void *user)
       MPI_Op_free(&op);
    }
 
+   /* ---- many of them alive at once, on every rank ----------------------- */
+   {
+      enum { nops = 200 };
+      MPI_Op  ops[nops];
+      int     s = 1 << (me % 30), want = 0;
+      extern void t_or_fn(void *, void *, int *, MPI_Datatype *);
+      for (i = 0; i < np; i++) { want |= 1 << (i % 30); }
+      for (i = 0; i < nops; i++) { MPI_Op_create((MPI_User_function *) t_or_fn, 1, &ops[i]); }
+      MPI_Barrier(MPI_COMM_WORLD);
+      for (i = 0; i < nops; i += nops - 1)
+      {
+         int got = 0;
+         MPI_Allreduce(&s, &got, 1, MPI_INT, ops[i], MPI_COMM_WORLD);
+         CHECK_INT(got, want);
+      }
+      for (i = 0; i < nops; i++) { MPI_Op_free(&ops[i]); }
+   }
+
    MPI_Finalize();
    return t_fails;
 }
